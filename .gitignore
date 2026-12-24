@@ -1,0 +1,20 @@
+$gitignore = @"
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+results/*.csv
+results/*.png
+results/*.json
+results/*.log
+*.tmp
+.DS_Store
+Thumbs.db
+.env
+.env.*
+"@
+[System.IO.File]::WriteAllText("$PWD\.gitignore", $gitignore, (New-Object System.Text.UTF8Encoding $false))
+
+git check-ignore -v .venv/pyvenv.cfg
+git status -uall
