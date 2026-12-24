@@ -17,8 +17,8 @@ llm-inference-bottleneck-lab/
 ├── loadtest/
 │   └── locustfile.py
 ├── experiments/
-│   ├── 01_kv_cache_exhaustion.py
-│   ├── 02_chunked_prefill_giant_rag.py
+│   ├── kv_cache_exhaustion.py
+│   ├── chunked_prefill_giant_rag.py
 │   └── scrape_vllm_metrics.py
 ├── evals/
 │   └── promptfooconfig.yaml

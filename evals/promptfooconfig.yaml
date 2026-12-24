@@ -1,0 +1,48 @@
+description: "BF16 vs FP8/AWQ regression suite for Llama-3.1-8B-Instruct"
+
+prompts:
+  - |
+    Context:
+    {{context}}
+
+    Question:
+    {{question}}
+
+providers:
+  - id: openai:chat:meta-llama/Llama-3.1-8B-Instruct
+    label: bf16-baseline
+    config:
+      apiBaseUrl: http://localhost:8000/v1
+      apiKey: EMPTY
+      max_tokens: 256
+  - id: openai:chat:meta-llama/Llama-3.1-8B-Instruct
+    label: quantized-candidate
+    config:
+      apiBaseUrl: http://localhost:8001/v1
+      apiKey: EMPTY
+      max_tokens: 256
+
+defaultTest:
+  options:
+    temperature: 0
+
+tests:
+  - description: "Safe RAG lookup"
+    vars:
+      context: "Policy: rotate API keys every 90 days."
+      question: "How often must API keys be rotated?"
+    assert:
+      - type: icontains
+        value: "90 days"
+
+  - description: "Fragile structured JSON schema"
+    vars:
+      context: "Emit strictly valid JSON with keys status and action."
+      question: "Return status=ok and action=drain."
+    assert:
+      - type: is-json
+      - type: javascript
+        value: |
+          const cleaned = output.replace(/^```(?:json)?\s*|\s*```$/g, "").trim();
+          const o = JSON.parse(cleaned);
+          return o.status === "ok" && o.action === "drain";
