@@ -33,6 +33,8 @@ llm-inference-bottleneck-lab/
 
 - **`locust`:** Load-testing tool used to simulate concurrent user traffic and record custom streaming TTFT, TPOT, and end-to-end latency metrics.
 - **`httpx`:** Async/sync HTTP client used to stream Server-Sent Events (SSE) responses from `vLLM` and scrape its Prometheus `/metrics` endpoint.
-- **`pandas`:** Data-analysis library used to parse, aggregate, and compute percentiles (`p50`/`p95`/`p99`) on Locust CSVs and metrics snapshots.
 - **`matplotlib`:** Plotting library used to generate charts comparing latency curves, KV-cache occupancy, and tail-latency cliffs.
-- **`prometheus-client`:** Prometheus client library for working with metric types and exposition formats alongside `vLLM` telemetry.
+
+## Evaluation Tooling
+
+- **Promptfoo (`promptfooconfig.yaml`):** CLI/Node evaluation harness driven by rubric-based evaluations to detect optimization regressions—such as accuracy, schema, or retrieval drift—across quantization, context-compression, or serving-config changes.
