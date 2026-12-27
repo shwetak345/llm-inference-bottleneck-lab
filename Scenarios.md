@@ -1,8 +1,8 @@
-# KV Cache Exhaustion & Preemptions — Experiment Notes
+# Scenario A: KV Cache Exhaustion & Preemptions
 
 This guide outlines how `scrape_vllm_metrics.py`, `loadtest/kv_exhaustion_locustfile.py`, and `experiments/kv_cache_exhaustion.py` work together to reproduce, measure, and plot KV cache exhaustion and request preemptions against vLLM.
 
-## 1. End-to-End Flow for KV Cache Exhaustion & Preemptions
+## End-to-End Flow for KV Cache Exhaustion & Preemptions
 
 1. **Start the `/metrics` scraper (Terminal 1):**
    Polls vLLM's `/metrics` endpoint every `interval` seconds (default `2.0s`), flushes each row immediately, and writes `timestamp`, `vllm:kv_cache_usage_perc`, `vllm:num_preemptions`, `vllm:num_preemptions_total`, `vllm:num_requests_waiting`, and `vllm:num_requests_running` to `results/vllm_metrics.csv`.
@@ -22,7 +22,7 @@ The 3-file mental model for Scenario #1:
 - `experiments/kv_cache_exhaustion.py` = the receipt + chart maker (reads the CSV/JSONL to draw the 2x2 PNG, and uses `watch_window()` to take two snapshots—start and end—for window averages and deltas).
 
 
-## 2. PowerShell Execution Sequence
+## PowerShell Execution Sequence
 
 ```powershell
 .venv\Scripts\Activate.ps1
@@ -41,23 +41,23 @@ python experiments\kv_cache_exhaustion.py `
   --plot results\kv_cache_exhaustion.png
 ```
 
-## 3. What Metrics to Record & How to Read Them
+## What Metrics to Record & How to Read Them
 
 * **KV Cache Usage (`vllm:kv_cache_usage_perc`):** Watch for the climb past your ~90% threshold. Note that `scrape_vllm_metrics.py` takes `max` across series while `kv_cache_exhaustion.py` averages `kv_samples` in `fetch_snapshot()`, so keep a single model/replica target when comparing runs.
 * **Preemptions (`vllm:num_preemptions_total` / `vllm:num_preemptions`):** Look for the step-up *after* KV cache hits ceiling—that confirms eviction/recompute pressure rather than just slow compute.
 * **Scheduler Queue Depth (`num_requests_running` vs. `num_requests_waiting`):** `running` flatlining while `waiting` climbs shows admission backpressure.
 * **Request-Size & Histogram Deltas:** Pair the Locust token histogram in panel `(1, 1)` with `kv_window_summary.json` (`preemptions_delta`, `ttft_mean_ms`, `tpot_mean_ms`, `itl_mean_ms`, `e2e_mean_ms`) to separate queue wait (TTFT) from decode stalls (TPOT/ITL).
 
-## 4. Two Gotchas to Watch in `scrape_vllm_metrics.py`
+## Two Gotchas to Watch in `scrape_vllm_metrics.py`
 
 * **Overwrite on start:** `out_csv.open("w", ...)` truncates `results/vllm_metrics.csv` on every launch—copy or label the file between runs (e.g., `results\vllm_metrics_run1.csv`) before starting the next test.
 * **No `--model-label` filter yet:** Unlike `kv_cache_exhaustion.py`, `scrape_vllm_metrics.py` aggregates across every matching series in `/metrics`, which is fine for one vLLM instance and noisy if a proxy/exporter exposes multiple models.
 
-# Prefill–Decode Interference ("Chunked Prefill" Trade-Offs) — Experiment Notes
+# Scenario B: Prefill–Decode Interference ("Chunked Prefill" Trade-Offs)
 
 This section covers **Scenario #2** using `experiments/chunked_prefill_giant_rag.py` alongside `scrape_vllm_metrics.py` as a 2-second sidecar poller.
 
-## 1. End-to-End Flow for Prefill–Decode Interference
+## End-to-End Flow for Prefill–Decode Interference
 
 1. **Start the sidecar `/metrics` scraper (Terminal 1):**
    Poll vLLM's `/metrics` endpoint every `2.0s` into a **separate** CSV (e.g., `results\vllm_metrics_giant_rag.csv`) so it does not overwrite Scenario #1's `results\vllm_metrics.csv`[cite: 3, 8].
@@ -72,7 +72,7 @@ The 2-part mental model for Scenario #2:
 - `experiments/chunked_prefill_giant_rag.py` = **the contention runner + boundary receipt** (streams background users + giant-RAG prompts, captures per-chunk ITL in JSONL, takes start/end `/metrics` deltas around each run, and appends CSV rows).
 - `scrape_vllm_metrics.py` = **the 2-second movie camera** (captures the mid-prefill KV-cache jump, running/waiting counts, and preemption steps that start/end snapshots can miss).
 
-## 2. PowerShell Execution Sequence (Baseline / Single-Config Run)
+## PowerShell Execution Sequence (Baseline / Single-Config Run)
 
 ```powershell
 .venv\Scripts\Activate.ps1
@@ -92,7 +92,7 @@ python experiments\chunked_prefill_giant_rag.py `
 
 ```
 
-## 3. Optimization Regressions (Promptfoo) — Evaluation Notes
+# Scenario C: Optimization Regressions (Promptfoo) — Evaluation Notes
 Run your eval from the repo root:
 
 ```powershell
