@@ -6,6 +6,7 @@ import csv
 import os
 import re
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 import httpx
 
@@ -60,18 +61,23 @@ def main(metrics_url: str, out_csv: Path, interval: float, api_key: str) -> None
 
     with out_csv.open("w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
-        writer.writerow(["timestamp", *KEYS])
+        # writer.writerow(["timestamp", *KEYS])
+        writer.writerow(["timestamp_utc", "ts_epoch", *KEYS])
         print(f"Polling {metrics_url} -> {out_csv} every {interval}s (Ctrl+C to stop)")
 
         with httpx.Client(timeout=5.0, headers=headers) as client:
             try:
                 while True:
-                    ts = time.strftime("%Y-%m-%dT%H:%M:%S")
+                    # ts = time.strftime("%Y-%m-%dT%H:%M:%S")
+                    now_dt = datetime.now(timezone.utc)
+                    ts = now_dt.isoformat(timespec="seconds")
+                    ts_epoch = f"{now_dt.timestamp():.3f}"
                     try:
                         resp = client.get(metrics_url)
                         resp.raise_for_status()
                         m = parse_metrics(resp.text)
-                        writer.writerow([ts, *(m.get(k, "") for k in KEYS)])
+                        # writer.writerow([ts, *(m.get(k, "") for k in KEYS)])
+                        writer.writerow([ts, ts_epoch, *(m.get(k, "") for k in KEYS)])
                         f.flush()
                     except httpx.HTTPError as e:
                         print(f"[{ts}] scrape error: {e}")

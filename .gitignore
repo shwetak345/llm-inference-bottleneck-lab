@@ -17,4 +17,6 @@ Thumbs.db
 [System.IO.File]::WriteAllText("$PWD\.gitignore", $gitignore, (New-Object System.Text.UTF8Encoding $false))
 
 git check-ignore -v .venv/pyvenv.cfg
-git status -uall
+git status -uallfixtures/source_book.txt
+fixtures/rag_needle_*.txt
+results/

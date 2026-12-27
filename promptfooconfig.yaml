@@ -1,0 +1,72 @@
+description: "Llama-3.1-8B FP16/BF16 vs FP8 - RAG beginning vs middle recall"
+
+defaultTest:
+  options:
+    # Optional: set OPENAI_API_KEY if using this judge, or swap to another configured grader
+    provider: openai:gpt-4o-mini
+
+evaluateOptions:
+  timeoutMs: 300000
+
+providers:
+  - id: openai:chat:meta-llama/Llama-3.1-8B-Instruct
+    label: fp16-baseline
+    config:
+      apiBaseUrl: http://localhost:8000/v1
+      apiKey: ${VLLM_API_KEY:-EMPTY}
+      temperature: 0
+      max_tokens: 150
+  - id: openai:chat:meta-llama/Llama-3.1-8B-Instruct
+    label: fp8-variant
+    config:
+      apiBaseUrl: http://localhost:8001/v1
+      apiKey: ${VLLM_API_KEY:-EMPTY}
+      temperature: 0
+      max_tokens: 150
+
+prompts:
+  - |
+    Answer using ONLY the document below. Return the exact code and owner.
+    If not found, reply NOT_FOUND.
+
+    Document:
+    {{rag_doc}}
+
+    Question: {{question}}
+
+tests:
+  - description: "Needle at BEGINNING of RAG doc"
+    vars:
+      question: "What are the incident code and owner for the RDMA link flap?"
+      expected_code: "RDMA-9042"
+      expected_owner: "link-ops-west"
+      rag_doc: "file://fixtures/rag_needle_start.txt"
+    assert:
+      - type: icontains
+        value: "RDMA-9042"
+        metric: start_code_match
+      - type: icontains
+        value: "link-ops-west"
+        metric: start_owner_match
+      - type: llm-rubric
+        metric: start_accuracy
+        threshold: 0.9
+        value: "Output gives exact code {{expected_code}} and owner {{expected_owner}} without inventing extra facts."
+
+  - description: "Needle in MIDDLE of RAG doc (haystack)"
+    vars:
+      question: "What are the incident code and owner for the RDMA link flap?"
+      expected_code: "RDMA-4419"
+      expected_owner: "core-routing-east"
+      rag_doc: "file://fixtures/rag_needle_middle.txt"
+    assert:
+      - type: icontains
+        value: "RDMA-4419"
+        metric: middle_code_match
+      - type: icontains
+        value: "core-routing-east"
+        metric: middle_owner_match
+      - type: llm-rubric
+        metric: middle_accuracy
+        threshold: 0.9
+        value: "Output gives exact code {{expected_code}} and owner {{expected_owner}} without inventing extra facts."
